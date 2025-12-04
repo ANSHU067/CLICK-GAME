@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ultimate Click Challenge EX+</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      color: #fff;
+      text-align: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Floating Animated Background */
+    .orb {
+      position: absolute;
+      width: 150px;
+      height: 150px;
+      background: radial-gradient(circle, rgba(255,255,255,0.4), rgba(255,255,255,0));
+      border-radius: 50%;
+      animation: float 12s infinite linear;
+      opacity: 0.4;
+    }
+
+    @keyframes float {
+      0% { transform: translateY(0) translateX(0); }
+      50% { transform: translateY(-40px) translateX(30px); }
+      100% { transform: translateY(0) translateX(0); }
+    }
+
+    h1 { margin-top: 25px; font-size: 38px; font-weight: 700; }
+
+    #difficulty {
+      margin-top: 15px;
+      font-size: 20px;
+    }
+
+    #difficulty select {
+      padding: 8px 15px;
+      border-radius: 10px;
+      font-size: 16px;
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid #64748b;
+    }
+
+    #gameArea {
+      margin: 40px auto;
+      width: 450px;
+      height: 450px;
+      border: 3px solid rgba(255, 255, 255, 0.4);
+      position: relative;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 0 25px rgba(255, 255, 255, 0.15);
+    }
+
+    #btn {
+      width: 100px;
+      height: 50px;
+      background: linear-gradient(45deg, #ffdd00, #ffaa00);
+      color: #000;
+      border: none;
+      border-radius: 14px;
+      font-size: 18px;
+      font-weight: bold;
+      position: absolute;
+      cursor: pointer;
+      transition: 0.15s;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    #btn:hover { transform: scale(1.12); }
+
+    #score, #timer, #highScore { font-size: 24px; margin-top: 8px; }
+
+    #restartBtn {
+      margin-top: 20px;
+      padding: 12px 28px;
+      background: #22c55e;
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 20px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+      transition: 0.3s;
+    }
+
+    #restartBtn:hover { background: #16a34a; }
+
+    #countdown {
+      font-size: 60px;
+      font-weight: 700;
+      margin-top: 20px;
+      animation: pop 0.4s ease;
+    }
+
+    @keyframes pop {
+      from { transform: scale(0.3); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    /* COMBO POPUP */
+    .combo {
+      position: absolute;
+      font-size: 30px;
+      font-weight: 700;
+      color: #00eaff;
+      animation: comboPop 0.7s ease-out;
+      pointer-events: none;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    @keyframes comboPop {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(-40px) scale(1.3); }
+    }
+
+    /* Particle Effect */
+    .particle {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: gold;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: explode 0.6s linear forwards;
+      will-change: transform, opacity;
+    }
+
+    @keyframes explode {
+      to { transform: translate(var(--x), var(--y)) scale(0); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Orbs for Animated Background -->
+  <div class="orb" style="top: 10%; left: 12%; animation-duration: 16s;"></div>
+  <div class="orb" style="top: 70%; left: 75%; animation-duration: 20s;"></div>
+  <div class="orb" style="top: 40%; left: 30%; animation-duration: 14s;"></div>
+
+  <h1>🔥 Ultimate Click Challenge EX+ 🔥</h1>
+
+  <div id="difficulty">
+    <label>Select Difficulty: </label>
+    <select id="mode">
+      <option value="easy">Easy</option>
+      <option value="medium" selected>Medium</option>
+      <option value="hard">Hard</option>
+      <option value="impossible">Impossible</option>
+    </select>
+  </div>
+
+  <div id="countdown"></div>
+
+  <div id="gameArea" aria-label="game area">
+    <button id="btn" aria-label="target button">Click!</button>
+  </div>
+
+  <div id="score">Score: 0</div>
+  <div id="highScore">High Score: 0</div>
+  <div id="timer">Time Left: 30s</div>
+
+  <button id="restartBtn">Play Again</button>
+
+  <script>
+    const btn = document.getElementById("btn");
+    const gameArea = document.getElementById("gameArea");
+    const scoreDisplay = document.getElementById("score");
+    const timerDisplay = document.getElementById("timer");
+    const restartBtn = document.getElementById("restartBtn");
+    const countdownDisplay = document.getElementById("countdown");
+    const highScoreDisplay = document.getElementById("highScore");
+    const modeSelect = document.getElementById("mode");
+
+    let score = 0;
+    let timeLeft = 30;
+    let countdown = 3;
+    let gameInterval = null;
+    let countdownInterval = null;
+    let combo = 0;
+    let lastClickTime = 0;
+
+    // Convert saved high score to number
+    let highScore = Number(localStorage.getItem("highScoreEX") || 0);
+    highScoreDisplay.textContent = "High Score: " + highScore;
+
+    /* Audio (may require user gesture in some browsers) */
+    const bgMusic = new Audio("https://cdn.pixabay.com/download/audio/2022/03/15/audio_9f6f12e726.mp3?filename=future-technology-beat-112194.mp3");
+    bgMusic.loop = true;
+    bgMusic.volume = 0.25;
+
+    const clickSound = new Audio("https://cdn.pixabay.com/download/audio/2022/03/15/audio_15f9b2585a.mp3?filename=click-124467.mp3");
+    clickSound.volume = 0.8;
+
+    function difficultySpeed() {
+      switch(modeSelect.value) {
+        case "easy": return 900;
+        case "medium": return 600;
+        case "hard": return 350;
+        case "impossible": return 150;
+        default: return 600;
+      }
+    }
+
+    // position the button within gameArea bounds
+    function moveButton(runAway = false) {
+      const areaW = gameArea.clientWidth;
+      const areaH = gameArea.clientHeight;
+      const btnW = btn.clientWidth;
+      const btnH = btn.clientHeight;
+
+      // keep some margin so the button isn't flush with edge
+      const margin = 6;
+      let x = Math.random() * (areaW - btnW - margin*2) + margin;
+      let y = Math.random() * (areaH - btnH - margin*2) + margin;
+
+      if (runAway) {
+        // move further away when called as 'run away'
+        x = Math.random() * (areaW - btnW - margin*2) + margin;
+        y = Math.random() * (areaH - btnH - margin*2) + margin;
+      }
+
+      btn.style.left = x + "px";
+      btn.style.top = y + "px";
+
+      // color shifting for fun
+      btn.style.background = `hsl(${Math.floor(Math.random() * 360)}, 90%, 55%)`;
+    }
+
+    // spawn particles relative to gameArea coordinates
+    function spawnParticles(clientX, clientY, count = 15) {
+      const rect = gameArea.getBoundingClientRect();
+      // convert to position relative to gameArea
+      const baseX = clientX - rect.left;
+      const baseY = clientY - rect.top;
+
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement("div");
+        p.classList.add("particle");
+        // place centered on click point
+        p.style.left = (baseX - 6) + "px";
+        p.style.top = (baseY - 6) + "px";
+        p.style.setProperty('--x', `${(Math.random() - 0.5) * 180}px`);
+        p.style.setProperty('--y', `${(Math.random() - 0.5) * 180}px`);
+        gameArea.appendChild(p);
+        setTimeout(() => p.remove(), 700);
+      }
+    }
+
+    function comboPopup(value) {
+      const pop = document.createElement("div");
+      pop.classList.add("combo");
+      pop.textContent = `🔥 ${value}x Combo!`;
+      gameArea.appendChild(pop);
+      setTimeout(() => pop.remove(), 700);
+    }
+
+    // click handler
+    btn.addEventListener("click", (e) => {
+      // play sound - ignore errors if autoplay blocked
+      try { clickSound.currentTime = 0; clickSound.play(); } catch (err) {}
+
+      // mobile vibration if available
+      if (navigator.vibrate) navigator.vibrate(35);
+
+      const now = Date.now();
+      if (now - lastClickTime < 500) {
+        combo++;
+        if (combo > 1 && combo % 5 === 0) comboPopup(combo);
+      } else {
+        combo = 1;
+      }
+      lastClickTime = now;
+
+      score += combo;
+      scoreDisplay.textContent = "Score: " + score;
+
+      // spawn particles using client coords
+      spawnParticles(e.clientX, e.clientY);
+      moveButton();
+    });
+
+    // on hover, in impossible mode the button runs away
+    btn.addEventListener("mouseover", () => {
+      if (modeSelect.value === "impossible") moveButton(true);
+    });
+
+    function clearAllIntervals() {
+      if (gameInterval !== null) {
+        clearInterval(gameInterval);
+        gameInterval = null;
+      }
+      if (countdownInterval !== null) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+    }
+
+    function startCountdown() {
+      // reset & show countdown
+      countdown = 3;
+      countdownDisplay.textContent = countdown;
+      clearAllIntervals();
+
+      countdownInterval = setInterval(() => {
+        countdown--;
+        if (countdown > 0) {
+          countdownDisplay.textContent = countdown;
+        } else {
+          clearInterval(countdownInterval);
+          countdownInterval = null;
+          countdownDisplay.textContent = "GO!";
+          setTimeout(() => countdownDisplay.textContent = "", 600);
+          startGame();
+        }
+      }, 900);
+    }
+
+    function startGame() {
+      // reset state
+      clearAllIntervals();
+      score = 0;
+      combo = 0;
+      lastClickTime = 0;
+      timeLeft = 30;
+      scoreDisplay.textContent = "Score: 0";
+      timerDisplay.textContent = "Time Left: " + timeLeft + "s";
+      btn.disabled = false;
+      restartBtn.style.display = "none";
+
+      // try to start music (may be blocked until gesture)
+      try { bgMusic.currentTime = 0; bgMusic.play(); } catch (err) {}
+
+      // position button initially
+      moveButton();
+
+      // auto-move button occasionally to increase challenge (frequency depends on difficulty)
+      const moveInterval = Math.max(100, difficultySpeed());
+      gameInterval = setInterval(() => {
+        timeLeft--;
+        timerDisplay.textContent = "Time Left: " + timeLeft + "s";
+        // occasionally move button automatically for challenge (not too often on easy)
+        if (Math.random() < 0.65) moveButton();
+        if (timeLeft <= 0) endGame();
+      }, 1000);
+    }
+
+    function endGame() {
+      clearAllIntervals();
+      btn.disabled = true;
+      try { bgMusic.pause(); } catch (err) {}
+
+      // check new high score
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem("highScoreEX", String(highScore));
+        highScoreDisplay.textContent = "High Score: " + highScore;
+        alert("🎉 NEW HIGH SCORE! 🎉\nScore: " + score);
+
+        // confetti-like particles across the area
+        const rect = gameArea.getBoundingClientRect();
+        for (let i = 0; i < 120; i++) {
+          const x = rect.left + Math.random() * rect.width;
+          const y = rect.top + Math.random() * rect.height;
+          spawnParticles(x, y, 6);
+        }
+      } else {
+        alert("Game Over! Your Score: " + score);
+      }
+
+      restartBtn.style.display = "inline-block";
+    }
+
+    restartBtn.addEventListener("click", startCountdown);
+
+    // start first run
+    startCountdown();
+
+    // optionally: change behavior when difficulty is changed (instant feedback)
+    modeSelect.addEventListener("change", () => {
+      // small visual cue: move button immediately on change
+      moveButton();
+    });
+  </script>
+
+</body>
+</html>
